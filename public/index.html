@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ukraine Attack Tracker - Last 24 Hours</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Visualizing Russian strikes and attacks in Ukraine within the last 24 hours. View casualty statistics, map locations, and links to source news sites.">
+    <meta name="keywords" content="Ukraine, Russia, War, Strikes, Attacks, Map, Casualties, News, Tracking">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin=""/>
+          
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="header-top">
+                    <div class="logo">
+                        <span class="pulsing-red-dot"></span>
+                        <h1 data-i18n="logo-title">UKRAINE WAR MONITOR</h1>
+                    </div>
+                    <div class="lang-selector">
+                        <button id="btn-lang-en" class="lang-btn">EN</button>
+                        <button id="btn-lang-uk" class="lang-btn">UA</button>
+                    </div>
+                </div>
+                <p class="subtitle" data-i18n="logo-subtitle">Russian Attacks Tracker &amp; Casualties Map</p>
+                <p class="timeframe"><i class="fa-regular fa-clock"></i> <span data-i18n="timeframe">Last 24 Hours</span></p>
+            </div>
+
+            <!-- Source Data Selector -->
+            <div class="control-panel">
+                <div class="toggle-container">
+                    <button id="btn-live" class="toggle-btn active" title="Fetch live articles from Ukrainska Pravda RSS">
+                        <i class="fa-solid fa-satellite-dish"></i> <span data-i18n="live-feed">Live Feed</span>
+                    </button>
+                    <button id="btn-demo" class="toggle-btn" title="View rich historical/demo strike dataset">
+                        <i class="fa-solid fa-database"></i> <span data-i18n="demo-data">Demo Data</span>
+                    </button>
+                </div>
+                
+                <div class="sync-status">
+                    <span id="sync-indicator" class="status-dot green"></span>
+                    <span id="sync-text" data-i18n="sync-connected">Connected to Live RSS Feed</span>
+                    <button id="btn-refresh" class="refresh-btn" title="Force Refresh Feed">
+                        <i id="refresh-icon" class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Casualty Summary Dashboard -->
+            <div class="dashboard-stats">
+                <div class="stat-card total-attacks">
+                    <span class="stat-icon"><i class="fa-solid fa-burst"></i></span>
+                    <div class="stat-content">
+                        <h3 id="stat-attacks-val">0</h3>
+                        <p data-i18n="stat-attacks">Attacks Logged</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card total-deceased">
+                    <span class="stat-icon"><i class="fa-solid fa-skull"></i></span>
+                    <div class="stat-content">
+                        <h3 id="stat-deceased-val">0</h3>
+                        <p data-i18n="stat-deceased">Deceased</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card total-wounded">
+                    <span class="stat-icon"><i class="fa-solid fa-briefcase-medical"></i></span>
+                    <div class="stat-content">
+                        <h3 id="stat-wounded-val">0</h3>
+                        <p data-i18n="stat-wounded">Wounded</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters-container">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="search-input" placeholder="Search by city or region..." data-i18n-placeholder="search-placeholder">
+                </div>
+                <div class="filter-controls">
+                    <label for="casualty-filter" data-i18n="filter-label">Min Casualties:</label>
+                    <select id="casualty-filter">
+                        <option value="0" data-i18n="filter-all">All Incidents</option>
+                        <option value="1" data-i18n="filter-1">At least 1 Casualty</option>
+                        <option value="5" data-i18n="filter-5">5+ Casualties</option>
+                        <option value="10" data-i18n="filter-10">10+ Casualties</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Attack List -->
+            <div class="feed-section">
+                <div class="feed-header">
+                    <h2 data-i18n="recent-incidents">Recent Incidents</h2>
+                    <span class="count-badge" id="feed-count-badge">0</span>
+                </div>
+                <div id="attack-list" class="attack-list">
+                    <!-- Dynamic Items Go Here -->
+                    <div class="loading-state">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        <p data-i18n="loading">Loading attack data...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <footer class="sidebar-footer">
+                <p data-i18n="footer-scraped">Data scraped in real-time from <a href="https://www.pravda.com.ua/eng/" target="_blank" rel="noopener">Ukrainska Pravda English</a>.</p>
+                <p class="legal-notice" data-i18n="footer-legal">For informational purposes only.</p>
+            </footer>
+        </aside>
+
+        <!-- Main Map Area -->
+        <main class="map-container" id="map-container">
+            <div id="map"></div>
+            
+            <!-- Floating Map Overlay Details -->
+            <div class="map-overlay-title">
+                <h2 data-i18n="map-overlay-title">TERRITORY OF UKRAINE</h2>
+                <div class="status-ticker">
+                    <span class="ticker-label" data-i18n="ticker-label">LATEST REPORT:</span>
+                    <marquee id="ticker-text" scrollamount="4" data-i18n="ticker-waiting">Waiting for news feed...</marquee>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+            
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>

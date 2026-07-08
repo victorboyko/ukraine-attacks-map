@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/attacks", "destination": "/api/attacks.py" }
+  ]
+}
